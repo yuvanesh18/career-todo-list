@@ -32,7 +32,7 @@ describe('Goal-Based Tasks & Daily Tracking API with Auth', () => {
       expect(res.body.data.user.email).toBe(newUser.email);
       expect(res.body.data.token).toBeDefined();
 
-      // Check that new user has their own seeded DSA goal and 169 tasks
+      // Check that new user has their own seeded DSA goal and 179 tasks
       const token = res.body.data.token;
       const goalsRes = await request(app)
         .get('/api/goals')
@@ -48,7 +48,7 @@ describe('Goal-Based Tasks & Daily Tracking API with Auth', () => {
         .query({ goalId: dsaGoal.id })
         .set('Authorization', `Bearer ${token}`);
       expect(tasksRes.status).toBe(200);
-      expect(tasksRes.body.count).toBe(169);
+      expect(tasksRes.body.count).toBe(179);
     });
 
     it('POST /api/auth/login logs in existing default user', async () => {
@@ -102,15 +102,20 @@ describe('Goal-Based Tasks & Daily Tracking API with Auth', () => {
     });
   });
 
-  describe('Tasks API with Grind 169 DSA questions', () => {
-    it('GET /api/tasks?goalId=goal-dsa returns the 169 DSA questions', async () => {
+  describe('Tasks API with 179 DSA questions', () => {
+    it('GET /api/tasks?goalId=goal-dsa returns all 179 DSA questions including 12 Greedy problems', async () => {
       const res = await request(app)
         .get('/api/tasks')
         .query({ goalId: 'goal-dsa' });
 
       expect(res.status).toBe(200);
-      expect(res.body.count).toBe(169);
+      expect(res.body.count).toBe(179);
       expect(res.body.data[0].topic).toBeDefined();
+
+      const greedyTasks = res.body.data.filter((t: any) => t.topic === 'Greedy');
+      expect(greedyTasks.length).toBe(12);
+      expect(greedyTasks[0].title).toBe('Assign Cookies');
+      expect(greedyTasks[greedyTasks.length - 1].title).toBe('Candy');
     });
 
     it('GET /api/tasks?goalId=goal-aws returns all 188 AWS MLA-C02 tasks (107 exam skills + 81 in-scope services)', async () => {
@@ -165,7 +170,7 @@ describe('Goal-Based Tasks & Daily Tracking API with Auth', () => {
       const res = await request(app).get('/api/summary');
       expect(res.status).toBe(200);
       expect(res.body.data.totalGoals).toBeGreaterThanOrEqual(2);
-      expect(res.body.data.totalTasks).toBeGreaterThanOrEqual(169);
+      expect(res.body.data.totalTasks).toBeGreaterThanOrEqual(179);
       expect(res.body.data.completedTodayCount).toBeDefined();
       expect(res.body.data.goalStats).toBeDefined();
     });

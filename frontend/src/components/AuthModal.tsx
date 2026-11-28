@@ -81,7 +81,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAuthSuc
           </h2>
           <p className="text-xs text-slate-500 mt-1">
             {isRegister
-              ? 'Start tracking your career goals, Grind 169 DSA questions, and certifications'
+              ? 'Start tracking your career goals, 179 DSA questions, and certifications'
               : 'Sign in to sync your individual daily career progress'}
           </p>
         </div>

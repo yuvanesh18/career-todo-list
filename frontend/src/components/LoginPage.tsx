@@ -68,7 +68,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onContinue
           CareerPulse
         </h1>
         <p className="mt-2 text-sm text-slate-600">
-          Master DSA (Grind 169), track certifications, and build daily consistency
+          Master DSA (179 Questions), track certifications, and build daily consistency
         </p>
       </div>
 
@@ -222,8 +222,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onContinue
         <div className="mt-8 grid grid-cols-3 gap-3 text-center text-xs text-slate-500">
           <div className="bg-white/80 backdrop-blur-sm p-3 rounded-2xl border border-slate-200/60 shadow-sm flex flex-col items-center gap-1">
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <span className="font-semibold text-slate-700">169 DSA Grind</span>
-            <span className="text-[10px] text-slate-400">17 Core Topics</span>
+            <span className="font-semibold text-slate-700">179 DSA Roadmap</span>
+            <span className="text-[10px] text-slate-400">18 Core Topics</span>
           </div>
           <div className="bg-white/80 backdrop-blur-sm p-3 rounded-2xl border border-slate-200/60 shadow-sm flex flex-col items-center gap-1">
             <Target className="w-4 h-4 text-indigo-600" />

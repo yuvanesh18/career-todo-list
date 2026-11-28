@@ -45,7 +45,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 CareerPulse
               </span>
               <p className="text-[11px] text-slate-500 hidden sm:block font-medium">
-                169 DSA Grind & Career Roadmap
+                179 DSA Questions & Career Roadmap
               </p>
             </div>
           </div>

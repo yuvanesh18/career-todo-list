@@ -36,17 +36,59 @@ export interface AppDatabaseState {
   tasks: Task[];
 }
 
-export function createUserDataForUser(userId: string): { goals: Goal[]; tasks: Task[] } {
-  let seedRaw: any = { goals: [], tasks: [] };
+function loadSeedRaw(): { goals: any[]; tasks: any[] } {
   if (fs.existsSync(SEED_FILE)) {
-    seedRaw = JSON.parse(fs.readFileSync(SEED_FILE, 'utf-8'));
-  } else if (fs.existsSync(TEMPLATE_SEED_FILE)) {
-    seedRaw = JSON.parse(fs.readFileSync(TEMPLATE_SEED_FILE, 'utf-8'));
+    return JSON.parse(fs.readFileSync(SEED_FILE, 'utf-8'));
+  }
+  if (fs.existsSync(TEMPLATE_SEED_FILE)) {
+    const raw = JSON.parse(fs.readFileSync(TEMPLATE_SEED_FILE, 'utf-8'));
     try {
       if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
       fs.copyFileSync(TEMPLATE_SEED_FILE, SEED_FILE);
     } catch {}
+    return raw;
   }
+  return { goals: [], tasks: [] };
+}
+
+function getSeedTaskOrderMap(): Map<string, number> {
+  const orderMap = new Map<string, number>();
+  try {
+    const seedRaw = loadSeedRaw();
+    seedRaw.tasks.forEach((t: any, idx: number) => {
+      if (t?.id) orderMap.set(t.id, idx);
+    });
+  } catch {}
+  return orderMap;
+}
+
+/**
+ * Sorts tasks so seeded curriculum items always follow canonical seed_data.json order
+ * regardless of DB insertion timestamp, while keeping user-created tasks first.
+ */
+function sortTasksByCuratedOrder(tasks: Task[], userId: string): Task[] {
+  const orderMap = getSeedTaskOrderMap();
+  const suffix = userId === DEFAULT_USER_ID ? '' : `-${userId}`;
+  const getOrder = (taskId: string): number => {
+    const baseId = suffix && taskId.endsWith(suffix)
+      ? taskId.slice(0, taskId.length - suffix.length)
+      : taskId;
+    const idx = orderMap.get(baseId);
+    return idx !== undefined ? idx : -1;
+  };
+
+  return [...tasks].sort((a, b) => {
+    const orderA = getOrder(a.id);
+    const orderB = getOrder(b.id);
+    if (orderA !== -1 && orderB !== -1) return orderA - orderB;
+    if (orderA === -1 && orderB !== -1) return -1;
+    if (orderA !== -1 && orderB === -1) return 1;
+    return 0;
+  });
+}
+
+export function createUserDataForUser(userId: string): { goals: Goal[]; tasks: Task[] } {
+  const seedRaw = loadSeedRaw();
 
   const isDefault = userId === DEFAULT_USER_ID;
 
@@ -228,28 +270,25 @@ class Database {
         await this.batchInsertTasks(tasks);
         console.log('✅ Postgres successfully seeded with default user and roadmaps.');
       } else {
-        // Update goals in Postgres if they already exist
-        const { goals, tasks } = createUserDataForUser(DEFAULT_USER_ID);
-        for (const g of goals) {
-          await this.pool.query(
-            `INSERT INTO goals (id, user_id, title, description, category, icon, created_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)
-             ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, description = EXCLUDED.description, category = EXCLUDED.category, icon = EXCLUDED.icon`,
-            [g.id, g.userId, g.title, g.description, g.category, g.icon, g.createdAt]
-          );
-        }
+        // Query all existing users in Postgres and sync roadmaps for EVERY user
+        const allUsersRes = await this.pool.query('SELECT id FROM users');
+        const userIds: string[] = allUsersRes.rows.map(r => r.id);
+        if (!userIds.includes(DEFAULT_USER_ID)) userIds.push(DEFAULT_USER_ID);
 
-        // Check if goal-aws tasks exist
-        const awsTaskCheck = await this.pool.query(
-          "SELECT COUNT(*) FROM tasks WHERE goal_id = 'goal-aws' AND user_id = $1",
-          [DEFAULT_USER_ID]
-        );
-        if (parseInt(awsTaskCheck.rows[0].count, 10) === 0) {
-          console.log('Seeding AWS Certified Machine Learning Engineer - Associate (MLA-C02) roadmap into Postgres...');
-          const awsTasks = tasks.filter(t => t.goalId === 'goal-aws');
-          await this.batchInsertTasks(awsTasks);
-          console.log(`✅ Successfully seeded ${awsTasks.length} MLA-C02 tasks.`);
+        console.log(`Syncing roadmap tasks for ${userIds.length} user(s) into Postgres (preserving completion status)...`);
+        for (const uid of userIds) {
+          const { goals, tasks } = createUserDataForUser(uid);
+          for (const g of goals) {
+            await this.pool.query(
+              `INSERT INTO goals (id, user_id, title, description, category, icon, created_at)
+               VALUES ($1, $2, $3, $4, $5, $6, $7)
+               ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, description = EXCLUDED.description, category = EXCLUDED.category, icon = EXCLUDED.icon`,
+              [g.id, g.userId, g.title, g.description, g.category, g.icon, g.createdAt]
+            );
+          }
+          await this.batchInsertTasks(tasks);
         }
+        console.log(`✅ Successfully synced curriculum roadmap for all ${userIds.length} existing user(s).`);
       }
     } catch (err: any) {
       console.error('❌ Error initializing PostgreSQL tables:', err.message);
@@ -327,6 +366,8 @@ class Database {
         this.state = JSON.parse(raw);
         if (!this.state.users || this.state.users.length === 0) {
           this.initDefaultUserJson();
+        } else {
+          this.syncJsonFromSeed();
         }
       } else {
         this.initDefaultUserJson();
@@ -373,6 +414,97 @@ class Database {
       fs.writeFileSync(backupPath, jsonContent, 'utf-8');
     } catch (err) {
       console.error('Error persisting database:', err);
+    }
+  }
+
+  public syncJsonFromSeed(): { updated: number; added: number; userCount: number } {
+    let updated = 0;
+    let added = 0;
+
+    const usersToSync = this.state.users && this.state.users.length > 0
+      ? this.state.users
+      : [{ id: DEFAULT_USER_ID } as User];
+
+    for (const u of usersToSync) {
+      const { goals, tasks } = createUserDataForUser(u.id);
+
+      // Ensure goals exist and have latest metadata for this user
+      for (const g of goals) {
+        const existingGoalIdx = this.state.goals.findIndex(
+          eg => eg.id === g.id && (eg.userId === u.id || (!eg.userId && u.id === DEFAULT_USER_ID))
+        );
+        if (existingGoalIdx >= 0) {
+          this.state.goals[existingGoalIdx] = {
+            ...this.state.goals[existingGoalIdx],
+            title: g.title,
+            description: g.description,
+            category: g.category,
+            icon: g.icon
+          };
+        } else {
+          this.state.goals.push(g);
+        }
+      }
+
+      // Map tasks belonging to this user
+      const taskMap = new Map<string, Task>();
+      this.state.tasks
+        .filter(t => t.userId === u.id || (!t.userId && u.id === DEFAULT_USER_ID))
+        .forEach(t => taskMap.set(t.id, t));
+
+      for (const t of tasks) {
+        const existing = taskMap.get(t.id);
+        if (existing) {
+          existing.title = t.title;
+          existing.topic = t.topic;
+          existing.difficulty = t.difficulty;
+          existing.url = t.url;
+          existing.duration = t.duration;
+          existing.subtopic = t.subtopic;
+          existing.isImportant = t.isImportant;
+          existing.description = t.description;
+          existing.notes = t.notes;
+          updated++;
+        } else {
+          this.state.tasks.push(t);
+          taskMap.set(t.id, t);
+          added++;
+        }
+      }
+    }
+
+    if (updated > 0 || added > 0) {
+      this.persistJson();
+    }
+
+    return { updated, added, userCount: usersToSync.length };
+  }
+
+  public async syncRoadmap(): Promise<{ total: number; userCount: number }> {
+    await this.init();
+    if (this.pool) {
+      const allUsersRes = await this.pool.query('SELECT id FROM users');
+      const userIds: string[] = allUsersRes.rows.map(r => r.id);
+      if (!userIds.includes(DEFAULT_USER_ID)) userIds.push(DEFAULT_USER_ID);
+
+      let totalTasksSynced = 0;
+      for (const uid of userIds) {
+        const { goals, tasks } = createUserDataForUser(uid);
+        for (const g of goals) {
+          await this.pool.query(
+            `INSERT INTO goals (id, user_id, title, description, category, icon, created_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)
+             ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, description = EXCLUDED.description, category = EXCLUDED.category, icon = EXCLUDED.icon`,
+            [g.id, g.userId, g.title, g.description, g.category, g.icon, g.createdAt]
+          );
+        }
+        await this.batchInsertTasks(tasks);
+        totalTasksSynced += tasks.length;
+      }
+      return { total: totalTasksSynced, userCount: userIds.length };
+    } else {
+      const res = this.syncJsonFromSeed();
+      return { total: res.updated + res.added, userCount: res.userCount };
     }
   }
 
@@ -567,7 +699,7 @@ class Database {
 
       query += ' ORDER BY created_at ASC';
       const res = await this.pool.query(query, values);
-      return res.rows;
+      return sortTasksByCuratedOrder(res.rows, userId);
     }
 
     let tasks = this.state.tasks.filter(t => t.userId === userId || (!t.userId && userId === DEFAULT_USER_ID));
@@ -578,7 +710,7 @@ class Database {
       const q = filters.search.toLowerCase();
       tasks = tasks.filter(t => t.title.toLowerCase().includes(q) || t.topic.toLowerCase().includes(q) || (t.subtopic && t.subtopic.toLowerCase().includes(q)));
     }
-    return tasks;
+    return sortTasksByCuratedOrder(tasks, userId);
   }
 
   public async addTask(task: Task): Promise<Task> {

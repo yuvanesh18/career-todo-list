@@ -691,10 +691,18 @@ export const GoalDetailView: React.FC<GoalDetailViewProps> = ({
                                     href={task.url}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    title={isDsa ? 'Open on LeetCode' : 'Open AWS Official Documentation'}
+                                    title={
+                                      isDsa
+                                        ? (task.url.includes('geeksforgeeks.org') ? 'Open on GeeksforGeeks' : 'Open on LeetCode')
+                                        : 'Open AWS Official Documentation'
+                                    }
                                     className="px-2.5 py-1 bg-slate-100 hover:bg-indigo-50 border border-slate-200 text-slate-600 hover:text-indigo-700 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1"
                                   >
-                                    <span>{isDsa ? 'LeetCode' : 'AWS Docs'}</span>
+                                    <span>
+                                      {isDsa
+                                        ? (task.url.includes('geeksforgeeks.org') ? 'GeeksforGeeks' : 'LeetCode')
+                                        : 'AWS Docs'}
+                                    </span>
                                     <ExternalLink className="w-3 h-3" />
                                   </a>
                                 )}

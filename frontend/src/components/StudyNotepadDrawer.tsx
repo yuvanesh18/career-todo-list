@@ -94,7 +94,9 @@ export const StudyNotepadDrawer: React.FC<StudyNotepadDrawerProps> = ({
 
   const docButtonLabel = isAwsTask
     ? 'Official AWS Documentation'
-    : (task.url?.includes('leetcode.com') ? 'LeetCode Problem' : 'Official Reference');
+    : task.url?.includes('geeksforgeeks.org')
+      ? 'GeeksforGeeks Problem'
+      : (task.url?.includes('leetcode.com') ? 'LeetCode Problem' : 'Official Reference');
 
   const handleSaveNote = () => {
     localStorage.setItem(`career_pulse_user_note_${task.id}`, personalNote);

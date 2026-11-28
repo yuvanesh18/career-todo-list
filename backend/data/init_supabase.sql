@@ -1,5 +1,5 @@
 -- CareerPulse Supabase Initialization Script
--- Paste and Run this in Supabase SQL Editor to create tables & seed both Grind 169 DSA and AWS MLA-C02 roadmaps!
+-- Paste and Run this in Supabase SQL Editor to create tables & seed both 179 DSA and 188 AWS MLA-C02 roadmaps!
 
 CREATE TABLE IF NOT EXISTS users (
   id VARCHAR(64) PRIMARY KEY,
@@ -61,7 +61,7 @@ VALUES (
 -- Insert Default Goals
 INSERT INTO goals (id, user_id, title, description, category, icon, created_at)
 VALUES 
-  ('goal-dsa', 'user-default', 'Master DSA (Grind 169)', 'Complete all 169 top interview questions grouped by topic from Tech Interview Handbook', 'Algorithms & Data Structures', 'Code2', NOW()),
+  ('goal-dsa', 'user-default', 'Master DSA (179 Questions)', 'Complete all 179 top interview questions grouped by prerequisite pattern (Grind 169 + Striver Greedy Playlist)', 'Algorithms & Data Structures', 'Code2', NOW()),
   ('goal-aws', 'user-default', 'AWS Certified Machine Learning Engineer - Associate (MLA-C02)', 'Comprehensive 1000/1000 study roadmap covering Data Prep (28%), Model & FM Development (24%), Deployment & MLOps (24%), and Operations & Security (24%).', 'Cloud & Machine Learning', 'BrainCircuit', NOW())
 ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, description = EXCLUDED.description, category = EXCLUDED.category, icon = EXCLUDED.icon;
 
@@ -214,8 +214,18 @@ VALUES
   ('dsa-127', 'user-default', 'goal-dsa', 'Word Ladder', 'Graph', 'Hard', 'https://leetcode.com/problems/word-ladder', 45, FALSE, NULL, NULL, '2026-11-13T08:21:21.439Z', 'Shortest Word Transformation Bidirectional BFS', TRUE, 'Find length of shortest transformation sequence from beginWord to endWord changing one character at a time using wordList.', 'Pattern: Bidirectional BFS. Maintain begin_set and end_set. Always expand smaller set to minimize branching factor. Generate intermediate word variations (*at -> bat, cat); return distance when search frontiers intersect. Time: O(M^2 * N), Space: O(M * N).'),
   ('dsa-329', 'user-default', 'goal-dsa', 'Longest Increasing Path in a Matrix', 'Graph', 'Hard', 'https://leetcode.com/problems/longest-increasing-path-in-a-matrix', 40, FALSE, NULL, NULL, '2026-11-13T08:21:21.439Z', 'Memoized DFS on Directed Acyclic Graph', TRUE, 'Find length of longest increasing path in m x n integer matrix.', 'Pattern: DAG Memoized DFS. Since path must be strictly increasing, graph is acyclic. At each cell, DFS 4 directions into strictly greater neighbors: dfs(r, c) = 1 + max(dfs(nr, nc)). Memoize results in dp[r][c] to evaluate each cell once. Time: O(M*N), Space: O(M*N).'),
   ('dsa-833', 'user-default', 'goal-dsa', 'Bus Routes', 'Graph', 'Hard', 'https://leetcode.com/problems/bus-routes', 45, FALSE, NULL, NULL, '2026-11-13T08:21:21.439Z', 'BFS across Route Intersections', FALSE, 'Find least number of buses to take from source bus stop to target bus stop.', 'Pattern: Route-Level BFS. Map each stop to list of bus routes passing through it. Run BFS where graph nodes are bus routes (not individual stops) to compress graph; visited set tracks routes already boarded. Time: O(Total Stops on Routes), Space: O(Routes * Stops).'),
+  ('dsa-455', 'user-default', 'goal-dsa', 'Assign Cookies', 'Greedy', 'Easy', 'https://leetcode.com/problems/assign-cookies', 15, FALSE, NULL, NULL, '2026-11-28T12:00:00.000Z', 'Sorting + Two-Pointer Greedy Matching', TRUE, 'Assign at most one cookie s[j] to each child with greed factor g[i] where s[j] >= g[i] to maximize content children.', 'Pattern: Sort + Two Pointers. Sort both greed g and cookies s ascending. Satisfy the least greedy child using the smallest sufficient cookie; advance child pointer only when s[j] >= g[i], always advance cookie pointer j. Time: O(N log N + M log M), Space: O(1).'),
+  ('dsa-860', 'user-default', 'goal-dsa', 'Lemonade Change', 'Greedy', 'Easy', 'https://leetcode.com/problems/lemonade-change', 15, FALSE, NULL, NULL, '2026-11-28T12:00:00.000Z', 'Denomination State Tracking ($10 + $5 Priority)', TRUE, 'Serve customers paying with $5, $10, or $20 bills for $5 lemonades using exact change starting with zero bills.', 'Pattern: Greedy Denomination Preservation. Track five and ten counts. On $10: give one $5. On $20: greedily prefer giving one $10 + one $5 first rather than three $5 bills, because $5 bills are strictly more versatile for future $10 customers. Time: O(N), Space: O(1).'),
+  ('dsa-sjf', 'user-default', 'goal-dsa', 'Shortest Job First', 'Greedy', 'Easy', 'https://www.geeksforgeeks.org/problems/shortest-job-first/1', 15, FALSE, NULL, NULL, '2026-11-28T12:00:00.000Z', 'Burst-Time Sorting (Minimize Waiting Time)', FALSE, 'Compute average waiting time for non-preemptive Shortest Job First CPU scheduling when all processes arrive at t = 0.', 'Pattern: Shortest Processing Time First. Sort burst times ascending so shorter jobs never delay longer ones behind them. Accumulate waitingTime += elapsed and elapsed += bt[i], returning floor(waitingTime / n). Time: O(N log N), Space: O(1).'),
   ('dsa-55', 'user-default', 'goal-dsa', 'Jump Game', 'Greedy', 'Medium', 'https://leetcode.com/problems/jump-game', 20, FALSE, NULL, NULL, '2026-11-13T08:21:21.439Z', 'Greedy Max Reachable Index', TRUE, 'Determine if you can reach last index of array given max jump length at each position.', 'Pattern: Greedy Farthest Reach. Track max_reach = 0. Iterate through array; if current index i > max_reach, return false (unreachable). Update max_reach = max(max_reach, i + nums[i]). If max_reach >= n - 1, return true. Time: O(N), Space: O(1).'),
+  ('dsa-45', 'user-default', 'goal-dsa', 'Jump Game II', 'Greedy', 'Medium', 'https://leetcode.com/problems/jump-game-ii', 25, FALSE, NULL, NULL, '2026-11-28T12:00:00.000Z', 'BFS-Like Greedy Level Range Expansion [L, R]', TRUE, 'Find the minimum number of jumps required to reach the last index, assuming the last index is always reachable.', 'Pattern: Implicit BFS Window [l, r]. Each jump defines the reachable index window [l, r]. Scan i from l to r to compute farthest = max(i + nums[i]), then advance window to [r + 1, farthest] and increment jumps until r >= n - 1. Time: O(N), Space: O(1).'),
   ('dsa-134', 'user-default', 'goal-dsa', 'Gas Station', 'Greedy', 'Medium', 'https://leetcode.com/problems/gas-station', 30, FALSE, NULL, NULL, '2026-11-13T08:21:21.439Z', 'Greedy Running Balance / Circular Subarray', TRUE, 'Find starting gas station index to travel clockwise around circular route once; return -1 if impossible.', 'Pattern: Greedy Prefix Balance. If total_gas < total_cost, complete circuit is impossible (return -1). Maintain running_tank; whenever running_tank < 0, reset start_station = i + 1 and running_tank = 0. Time: O(N), Space: O(1).'),
+  ('dsa-frac-knapsack', 'user-default', 'goal-dsa', 'Fractional Knapsack', 'Greedy', 'Medium', 'https://www.geeksforgeeks.org/problems/fractional-knapsack-1587115620/1', 20, FALSE, NULL, NULL, '2026-11-28T12:00:00.000Z', 'Value-to-Weight Ratio Ordering', TRUE, 'Maximize total value in a knapsack of capacity W when items can be broken into fractional parts.', 'Pattern: Greedy Unit-Value Sort. Sort items descending by (value / weight). Greedily take full items while weight <= remCapacity; for the first item exceeding remCapacity, add (value / weight) * remCapacity and break. Note: 0/1 Knapsack cannot use greedy and requires DP. Time: O(N log N), Space: O(1).'),
+  ('dsa-n-meetings', 'user-default', 'goal-dsa', 'N Meetings in One Room', 'Greedy', 'Medium', 'https://www.geeksforgeeks.org/problems/n-meetings-in-one-room-1587115620/1', 20, FALSE, NULL, NULL, '2026-11-28T12:00:00.000Z', 'Activity Selection (Sort by Earliest End Time)', TRUE, 'Find the maximum number of strictly non-overlapping meetings that can be scheduled in a single meeting room.', 'Pattern: Classic Interval Activity Selection. Sort meetings by end time ascending. Always pick the meeting finishing earliest so maximum room time remains; accept next meeting only if next.start > lastEnd. Time: O(N log N), Space: O(N).'),
+  ('dsa-min-platforms', 'user-default', 'goal-dsa', 'Minimum Platforms', 'Greedy', 'Medium', 'https://www.geeksforgeeks.org/problems/minimum-platforms-1587115620/1', 25, FALSE, NULL, NULL, '2026-11-28T12:00:00.000Z', 'Sorted Arrival/Departure Two-Pointer Sweep', TRUE, 'Find the minimum number of railway platforms needed so no arriving train has to wait for a departing train.', 'Pattern: Two-Pointer Event Sweep. Sort arrival[] and departure[] independently. If arr[i] <= dep[j] (same-minute arrival needs separate platform), increment platforms and i++; else decrement platforms and j++. Track max platforms simultaneously active. Time: O(N log N), Space: O(1).'),
+  ('dsa-job-seq', 'user-default', 'goal-dsa', 'Job Sequencing Problem', 'Greedy', 'Medium', 'https://www.geeksforgeeks.org/problems/job-sequencing-problem-1587115620/1', 25, FALSE, NULL, NULL, '2026-11-28T12:00:00.000Z', 'Profit-Descending Late-Slot Scheduling', TRUE, 'Maximize total profit and count of unit-duration jobs scheduled on or before their respective deadlines.', 'Pattern: Greedy Latest-Available Deadline Slot. Sort jobs descending by profit. For each job, place it in the latest free slot t in [1..deadline] so earlier slots remain free for tighter-deadline jobs (can optimize slot lookup with Disjoint Set). Time: O(N log N + N * maxDeadline), Space: O(maxDeadline).'),
+  ('dsa-678', 'user-default', 'goal-dsa', 'Valid Parenthesis String', 'Greedy', 'Medium', 'https://leetcode.com/problems/valid-parenthesis-string', 25, FALSE, NULL, NULL, '2026-11-28T12:00:00.000Z', 'Open-Balance Range Tracking [minOpen, maxOpen]', TRUE, 'Validate a string containing ''('', '')'', and wildcard ''*'' (acting as ''('', '')'', or empty) without recursion or DP.', 'Pattern: Greedy Range of Valid Open Counts. Track [minOpen, maxOpen]: ''('' increments both, '')'' decrements both, ''*'' branches to [minOpen - 1, maxOpen + 1]. Clamp minOpen = max(0, minOpen); if maxOpen < 0 return false immediately. Valid iff minOpen == 0 at end. Time: O(N), Space: O(1).'),
+  ('dsa-135', 'user-default', 'goal-dsa', 'Candy', 'Greedy', 'Hard', 'https://leetcode.com/problems/candy', 30, FALSE, NULL, NULL, '2026-11-28T12:00:00.000Z', 'Two-Pass Neighbor Slope / Peak-Valley O(1) Space', TRUE, 'Distribute minimum candies to children in a line so every child gets >= 1 and higher-rated neighbors get strictly more.', 'Pattern: Two-Pass Greedy or O(1) Slope Counting. Two-pass: left-to-right ensures right > left gets +1; right-to-left sets candies[i] = max(candies[i], candies[i+1]+1) for left > right. Optimal O(1) space: walk up/down slopes tracking peak height; if down > peak, compensate peak by (down - peak). Time: O(N), Space: O(1).'),
   ('dsa-70', 'user-default', 'goal-dsa', 'Climbing Stairs', 'Dynamic Programming', 'Easy', 'https://leetcode.com/problems/climbing-stairs', 20, FALSE, NULL, NULL, '2026-11-13T08:21:21.439Z', 'Fibonacci 1D State Transition (dp[i] = dp[i-1] + dp[i-2])', TRUE, 'Calculate number of distinct ways to climb to top of staircase with n steps taking 1 or 2 steps at a time.', 'Pattern: 1D Fibonacci DP. Base cases: dp[1] = 1, dp[2] = 2. Transition: dp[i] = dp[i-1] + dp[i-2]. Maintain two variables (a, b) to compute in O(N) time and O(1) space.'),
   ('dsa-53', 'user-default', 'goal-dsa', 'Maximum Subarray', 'Dynamic Programming', 'Medium', 'https://leetcode.com/problems/maximum-subarray', 20, FALSE, NULL, NULL, '2026-11-13T08:21:21.439Z', 'Kadane''s Algorithm (Extend or Restart Subarray)', TRUE, 'Find subarray with largest sum within integer array nums and return its sum.', 'Pattern: Kadane''s Algorithm. At each element, either add to running subarray sum or start fresh subarray: curr_sum = max(num, curr_sum + num); max_sum = max(max_sum, curr_sum). Time: O(N), Space: O(1).'),
   ('dsa-198', 'user-default', 'goal-dsa', 'House Robber', 'Dynamic Programming', 'Medium', 'https://leetcode.com/problems/house-robber', 25, FALSE, NULL, NULL, '2026-11-13T08:21:21.439Z', 'Alternating Robbery State (rob vs skip)', TRUE, 'Determine maximum money you can rob tonight without alerting police (cannot rob adjacent houses).', 'Pattern: State Machine DP. At house i: rob = max(rob[i-1], rob[i-2] + nums[i]). Maintain two variables prev1 and prev2 for O(1) space. Time: O(N), Space: O(1).'),
@@ -426,6 +436,66 @@ VALUES
   ('svc-s3', 'user-default', 'goal-aws', 'Amazon S3', 'AWS Services: Storage', 'Hard', 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html', 20, FALSE, NULL, NULL, '2026-11-14T15:00:00.000Z', 'Storage', TRUE, 'Amazon S3 is an official in-scope AWS service in the Storage category for the AWS Machine Learning Engineer - Associate (MLA-C02) exam. In enterprise cloud environments, Amazon S3 provides robust, sca...', 'Role: Storage Exam Tip: Choose Amazon S3 whenever you need native, fully managed AWS capability for Storage workloads with zero server administration. Gotcha: Deploying an unmanaged self-hosted EC2 software package when Amazon S3 offers a fully managed, scalable native AWS solution.'),
   ('svc-s3-glacier', 'user-default', 'goal-aws', 'Amazon S3 Glacier', 'AWS Services: Storage', 'Medium', 'https://docs.aws.amazon.com/amazonglacier/latest/dev/introduction.html', 15, FALSE, NULL, NULL, '2026-11-14T15:00:00.000Z', 'Storage', FALSE, 'Amazon S3 Glacier is an official in-scope AWS service in the Storage category for the AWS Machine Learning Engineer - Associate (MLA-C02) exam. In enterprise cloud environments, Amazon S3 Glacier prov...', 'Role: Storage Exam Tip: Choose Amazon S3 Glacier whenever you need native, fully managed AWS capability for Storage workloads with zero server administration. Gotcha: Deploying an unmanaged self-hosted EC2 software package when Amazon S3 Glacier offers a fully managed, scalable native AWS solution.'),
   ('svc-storage-gateway', 'user-default', 'goal-aws', 'AWS Storage Gateway', 'AWS Services: Storage', 'Medium', 'https://docs.aws.amazon.com/storagegateway/latest/userguide/WhatIsStorageGateway.html', 15, FALSE, NULL, NULL, '2026-11-14T15:00:00.000Z', 'Storage', FALSE, 'AWS Storage Gateway is an official in-scope AWS service in the Storage category for the AWS Machine Learning Engineer - Associate (MLA-C02) exam. In enterprise cloud environments, AWS Storage Gateway ...', 'Role: Storage Exam Tip: Choose AWS Storage Gateway whenever you need native, fully managed AWS capability for Storage workloads with zero server administration. Gotcha: Deploying an unmanaged self-hosted EC2 software package when AWS Storage Gateway offers a fully managed, scalable native AWS solution.')
+ON CONFLICT (id) DO UPDATE SET
+  title = EXCLUDED.title,
+  topic = EXCLUDED.topic,
+  difficulty = EXCLUDED.difficulty,
+  url = EXCLUDED.url,
+  duration = EXCLUDED.duration,
+  subtopic = EXCLUDED.subtopic,
+  is_important = EXCLUDED.is_important,
+  description = EXCLUDED.description,
+  notes = EXCLUDED.notes;
+
+-- ==============================================================================
+-- SYNC TO ALL REGISTERED USERS (Existing User Accounts)
+-- Updates topics, categories, notes, descriptions, and URLs for all registered
+-- accounts while preserving their completion status (completed, dates, streaks).
+-- ==============================================================================
+
+-- 1. Propagate Goals to all registered users
+INSERT INTO goals (id, user_id, title, description, category, icon, created_at)
+SELECT 
+  base_goal.id || '-' || u.id AS id,
+  u.id AS user_id,
+  base_goal.title,
+  base_goal.description,
+  base_goal.category,
+  base_goal.icon,
+  NOW() AS created_at
+FROM goals base_goal
+CROSS JOIN users u
+WHERE base_goal.user_id = 'user-default'
+  AND u.id != 'user-default'
+ON CONFLICT (id) DO UPDATE SET
+  title = EXCLUDED.title,
+  description = EXCLUDED.description,
+  category = EXCLUDED.category,
+  icon = EXCLUDED.icon;
+
+-- 2. Propagate and Upsert all Tasks to all registered users
+INSERT INTO tasks (id, user_id, goal_id, title, topic, difficulty, url, duration, completed, completed_at, completed_date, created_at, subtopic, is_important, description, notes)
+SELECT 
+  base_task.id || '-' || u.id AS id,
+  u.id AS user_id,
+  base_task.goal_id || '-' || u.id AS goal_id,
+  base_task.title,
+  base_task.topic,
+  base_task.difficulty,
+  base_task.url,
+  base_task.duration,
+  FALSE AS completed,
+  NULL AS completed_at,
+  NULL AS completed_date,
+  NOW() AS created_at,
+  base_task.subtopic,
+  base_task.is_important,
+  base_task.description,
+  base_task.notes
+FROM tasks base_task
+CROSS JOIN users u
+WHERE base_task.user_id = 'user-default'
+  AND u.id != 'user-default'
 ON CONFLICT (id) DO UPDATE SET
   title = EXCLUDED.title,
   topic = EXCLUDED.topic,
