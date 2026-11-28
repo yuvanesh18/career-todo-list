@@ -137,7 +137,7 @@ export const App: React.FC = () => {
 
       {/* Footer */}
       <footer className="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
-        <p>CareerPulse • Master DSA (Grind 169) & Career Roadmap Tracker</p>
+        <p>CareerPulse • Master DSA (179 Questions) & Career Roadmap Tracker</p>
       </footer>
     </div>
   );

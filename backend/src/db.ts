@@ -36,17 +36,59 @@ export interface AppDatabaseState {
   tasks: Task[];
 }
 
-export function createUserDataForUser(userId: string): { goals: Goal[]; tasks: Task[] } {
-  let seedRaw: any = { goals: [], tasks: [] };
+function loadSeedRaw(): { goals: any[]; tasks: any[] } {
   if (fs.existsSync(SEED_FILE)) {
-    seedRaw = JSON.parse(fs.readFileSync(SEED_FILE, 'utf-8'));
-  } else if (fs.existsSync(TEMPLATE_SEED_FILE)) {
-    seedRaw = JSON.parse(fs.readFileSync(TEMPLATE_SEED_FILE, 'utf-8'));
+    return JSON.parse(fs.readFileSync(SEED_FILE, 'utf-8'));
+  }
+  if (fs.existsSync(TEMPLATE_SEED_FILE)) {
+    const raw = JSON.parse(fs.readFileSync(TEMPLATE_SEED_FILE, 'utf-8'));
     try {
       if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
       fs.copyFileSync(TEMPLATE_SEED_FILE, SEED_FILE);
     } catch {}
+    return raw;
   }
+  return { goals: [], tasks: [] };
+}
+
+function getSeedTaskOrderMap(): Map<string, number> {
+  const orderMap = new Map<string, number>();
+  try {
+    const seedRaw = loadSeedRaw();
+    seedRaw.tasks.forEach((t: any, idx: number) => {
+      if (t?.id) orderMap.set(t.id, idx);
+    });
+  } catch {}
+  return orderMap;
+}
+
+/**
+ * Sorts tasks so seeded curriculum items always follow canonical seed_data.json order
+ * regardless of DB insertion timestamp, while keeping user-created tasks first.
+ */
+function sortTasksByCuratedOrder(tasks: Task[], userId: string): Task[] {
+  const orderMap = getSeedTaskOrderMap();
+  const suffix = userId === DEFAULT_USER_ID ? '' : `-${userId}`;
+  const getOrder = (taskId: string): number => {
+    const baseId = suffix && taskId.endsWith(suffix)
+      ? taskId.slice(0, taskId.length - suffix.length)
+      : taskId;
+    const idx = orderMap.get(baseId);
+    return idx !== undefined ? idx : -1;
+  };
+
+  return [...tasks].sort((a, b) => {
+    const orderA = getOrder(a.id);
+    const orderB = getOrder(b.id);
+    if (orderA !== -1 && orderB !== -1) return orderA - orderB;
+    if (orderA === -1 && orderB !== -1) return -1;
+    if (orderA !== -1 && orderB === -1) return 1;
+    return 0;
+  });
+}
+
+export function createUserDataForUser(userId: string): { goals: Goal[]; tasks: Task[] } {
+  const seedRaw = loadSeedRaw();
 
   const isDefault = userId === DEFAULT_USER_ID;
 
@@ -657,7 +699,7 @@ class Database {
 
       query += ' ORDER BY created_at ASC';
       const res = await this.pool.query(query, values);
-      return res.rows;
+      return sortTasksByCuratedOrder(res.rows, userId);
     }
 
     let tasks = this.state.tasks.filter(t => t.userId === userId || (!t.userId && userId === DEFAULT_USER_ID));
@@ -668,7 +710,7 @@ class Database {
       const q = filters.search.toLowerCase();
       tasks = tasks.filter(t => t.title.toLowerCase().includes(q) || t.topic.toLowerCase().includes(q) || (t.subtopic && t.subtopic.toLowerCase().includes(q)));
     }
-    return tasks;
+    return sortTasksByCuratedOrder(tasks, userId);
   }
 
   public async addTask(task: Task): Promise<Task> {
